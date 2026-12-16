@@ -1,0 +1,9 @@
+{
+  "name":"DeLorean Time Machine",
+  "short_name":"DeLorean",
+  "start_url":"./",
+  "display":"standalone",
+  "background_color":"#050403",
+  "theme_color":"#090706",
+  "icons":[]
+}

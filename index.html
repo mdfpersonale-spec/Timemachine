@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090706">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DeLorean">
+<link rel="manifest" href="manifest.webmanifest">
+<title>DeLorean Time Machine</title>
+<style>
+:root{color-scheme:dark;--amber:#ffb45c;--red:#ff453a;--line:#96532d}
+*{box-sizing:border-box}body{margin:0;background:#050403;color:var(--amber);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+main{max-width:620px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #542b19;padding-bottom:10px;margin-bottom:12px}
+h1{font-size:23px;letter-spacing:4px;color:var(--red);margin:0;text-shadow:0 0 10px #f32}small,.label{font-size:9px;letter-spacing:2px;color:#d58b54}
+.status{color:var(--red);font-size:11px;text-align:right}
+.camera{height:clamp(150px,27vh,230px);position:relative;background:radial-gradient(ellipse,#222,#080808 75%);border:1px solid #78502d;overflow:hidden;border-radius:8px;margin-bottom:10px}
+#temporalView{width:100%;height:100%;display:block;object-fit:cover}.source-video{display:none}.placeholder{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px}.aim{font-size:38px;color:var(--red)}
+.scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,#ffffff0b 4px)}
+.panel{background:linear-gradient(#1b100b,#0b0806);border:1px solid var(--line);box-shadow:inset 0 0 18px #8c431b44,0 0 10px #a64e2222;border-radius:8px;padding:11px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.time{text-align:center;padding:9px 3px}.digits{font-size:clamp(15px,4.6vw,23px);font-weight:bold;white-space:nowrap;color:var(--amber);text-shadow:0 0 9px #ff8c18}.red{color:var(--red);text-shadow:0 0 9px #ff2418}
+input{display:block;width:100%;margin-top:5px;padding:8px 3px;background:#090909;border:1px solid #8a4826;color:var(--amber);text-align:center;font:inherit;font-size:12px;border-radius:3px}
+button{border:1px solid #a65d32;background:linear-gradient(#392016,#100a07);border-radius:7px;padding:13px 8px;color:var(--amber);font-weight:bold;letter-spacing:1px;font-size:11px;width:100%;cursor:pointer}
+button:active{background:#71351c}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.buttons #travel{grid-column:1 / -1}
+.flux{height:105px;display:grid;place-items:center}.flux svg{height:100px;filter:drop-shadow(0 0 7px #00cfff)}
+.fluxbar{height:8px;background:#102d38;border:1px solid #3c9eb5;box-shadow:0 0 8px #32cfff;margin:7px 0}
+.fluxbar:after{content:"";display:block;width:70%;height:100%;background:#50dfff;box-shadow:0 0 12px #38dfff;animation:charge 1.5s infinite alternate}
+@keyframes charge{to{width:95%}}
+.bar{height:8px;background:#24130c;border-radius:5px;overflow:hidden}.bar>div{height:100%;width:0;background:#ff762b;box-shadow:0 0 9px #ff6a20;transition:width .25s}
+.speed{text-align:center;font-size:48px;font-weight:900;color:var(--red);margin:3px}
+.message{text-align:center;min-height:28px;padding-top:5px;font-size:10px;letter-spacing:1px;color:#d58b54}
+footer{text-align:center;border-top:1px solid #542b19;padding-top:10px;margin-top:12px;font-size:9px;letter-spacing:1px;color:#d58b54}
+@media(min-height:850px){main{padding-top:20px}.camera{height:220px}}
+</style>
+</head>
+<body>
+<main id="app">
+<header><div><h1>DELOREAN</h1><small>TIME MACHINE · TEMPORAL CONTROL</small></div><div class="status">● SYSTEM ONLINE<br><small>DMC-12</small></div></header>
+<section class="camera">
+<video id="video" class="source-video" autoplay muted playsinline></video><canvas id="temporalView"></canvas><div class="scan" id="scan"></div><div id="eraTag" style="position:absolute;right:8px;bottom:7px;background:#050403b8;padding:4px 6px;font-size:9px;letter-spacing:1px;color:#ffbd75">1955 · FILM</div>
+<div class="placeholder" id="placeholder"><div class="aim">⌖</div><small>TEMPORAL VISUAL INPUT</small><small>ATTIVA LA FOTOCAMERA</small></div>
+<small style="position:absolute;top:8px;left:8px" id="camstatus">CAMERA STANDBY</small>
+</section>
+<section class="grid">
+<div class="panel time"><div class="label">DESTINATION</div><div class="digits" id="dest">NOV 05 1955</div><div class="label">TARGET</div></div>
+<div class="panel time"><div class="label">PRESENT</div><div class="digits red" id="present">--:--:--</div><div class="label">NOW</div></div>
+<div class="panel time"><div class="label">DEPARTED</div><div class="digits" id="depart">OCT 26 1985</div><div class="label">ORIGIN</div></div>
+</section>
+<section class="panel">
+<div class="label" style="margin-bottom:10px">TIME CIRCUITS · INPUT</div>
+<div class="grid">
+<label><span class="label">MONTH / DAY</span><input id="monthday" value="NOV 05" maxlength="8"></label>
+<label><span class="label">YEAR</span><input id="year" type="number" value="1955"></label>
+<label><span class="label">TIME</span><input id="targettime" type="time" value="06:00"></label>
+</div><button id="setdest" style="margin-top:9px">SET DESTINATION TIME</button>
+</section>
+<section class="panel">
+<div style="display:flex;justify-content:space-between"><span class="label">FLUX CAPACITOR</span><span class="red" style="font-size:11px">1.21 GW</span></div>
+<div class="flux"><div class="fluxbar" style="width:28px;position:absolute;transform:translate(-65px,0) rotate(-35deg)"></div>
+<svg viewBox="0 0 120 100" aria-label="Flux capacitor"><path d="M60 7 L15 88 H105 Z" fill="none" stroke="#44dfff" stroke-width="3"/><path d="M60 7 V70 M15 88 L60 70 L105 88 M60 70 V94" stroke="#e0a34a" stroke-width="3" fill="none"/><circle cx="60" cy="70" r="7" fill="#6eeaff"><animate attributeName="r" values="5;9;5" dur="1s" repeatCount="indefinite"/></circle></svg></div>
+<div class="label" style="text-align:center">POWER LEVEL · 1.21 GIGAWATTS</div>
+</section>
+<section class="panel">
+<div class="label">SPEEDOMETER · MAXIMUM SPEED REQUIRED</div><div class="speed" id="speed">000 <span style="font-size:12px">MPH</span></div>
+<div class="bar"><div id="speedbar"></div></div><div style="display:flex;justify-content:space-between" class="label"><span>0 MPH</span><span class="red">88 MPH</span></div>
+</section>
+<div class="buttons"><button id="cameraBtn">▣ CAMERA ON</button><button id="photoBtn">📸 SCATTA FOTO</button><button id="travel" class="red">⚡ ENGAGE TIME TRAVEL</button></div>
+<div class="message" id="message">READY FOR TEMPORAL SEQUENCE · WAITING FOR INPUT</div>
+<footer>WHERE WE'RE GOING, WE DON'T NEED ROADS.</footer>
+</main>
+<script>
+(()=> {
+const $=id=>document.getElementById(id);let stream=null,travelling=false,speed=0,timer=null,frameId=null;
+const video=$('video'),canvas=$('temporalView'),ctx=canvas.getContext('2d',{alpha:false});
+let era={name:'1955 · FILM',filter:'sepia(.28) saturate(1.25) contrast(1.08) brightness(1.03)',grain:.13,scan:false,vhs:false,future:false};
+function selectEra(){const y=parseInt($('year').value,10)||1955; if(y<1900)era={name:y+' · OLD WEST',filter:'sepia(.95) grayscale(.25) contrast(1.2) brightness(.88)',grain:.34,scan:false,vhs:false,future:false};else if(y<1940)era={name:y+' · ARCHIVE FILM',filter:'sepia(.78) grayscale(.18) contrast(1.16)',grain:.25,scan:false,vhs:false,future:false};else if(y<=1970)era={name:y+' · TECHNICOLOR',filter:'sepia(.22) saturate(1.38) contrast(1.12) brightness(1.04)',grain:.14,scan:false,vhs:false,future:false};else if(y<=1999)era={name:y+' · VHS 4:3 ERA',filter:'saturate(1.28) contrast(1.12) brightness(.96)',grain:.09,scan:true,vhs:true,future:false};else if(y<=2029)era={name:y+' · PRESENT',filter:'saturate(1.04) contrast(1.04)',grain:.025,scan:false,vhs:false,future:false};else era={name:y+' · FUTURE',filter:'hue-rotate(155deg) saturate(1.5) contrast(1.24) brightness(1.08)',grain:.06,scan:true,vhs:false,future:true};$('eraTag').textContent=era.name;$('scan').style.opacity=era.scan?'.8':'.25';}
+function renderFrame(){if(!stream||video.readyState<2){frameId=requestAnimationFrame(renderFrame);return;}const w=video.videoWidth,h=video.videoHeight;if(!w||!h){frameId=requestAnimationFrame(renderFrame);return;}if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}ctx.save();ctx.filter=era.filter;ctx.drawImage(video,0,0,w,h);ctx.restore();
+// Vignette and era-specific analog artifacts
+const vg=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.22,w/2,h/2,Math.max(w,h)*.72);vg.addColorStop(0,'#0000');vg.addColorStop(1,era.future?'#00d9ff30':'#16090055');ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
+if(era.grain){const n=Math.min(900,Math.floor(w*h*era.grain*.003));for(let i=0;i<n;i++){const x=Math.random()*w,y=Math.random()*h,a=Math.random()*.22;ctx.fillStyle=Math.random()>.5?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';ctx.fillRect(x,y,1.5,1.5);}}
+if(era.vhs){ctx.fillStyle='#ff253018';ctx.fillRect(0,0,w,h);for(let y=0;y<h;y+=4){ctx.fillStyle='rgba(0,0,0,.13)';ctx.fillRect(0,y,w,1);}if(Math.random()>.88){const y=Math.random()*h;ctx.fillStyle='rgba(255,255,255,.16)';ctx.fillRect(0,y,w,2);}}
+if(era.name.includes('OLD WEST')||era.name.includes('ARCHIVE')){ctx.strokeStyle='#fff4d055';ctx.lineWidth=1;for(let i=0;i<3;i++){const x=Math.random()*w;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+(Math.random()-.5)*8,h);ctx.stroke();}}
+if(era.future){ctx.strokeStyle='#00eaff35';ctx.lineWidth=1;ctx.strokeRect(8,8,w-16,h-16);ctx.fillStyle='#00eaff';ctx.font='10px monospace';ctx.fillText('TEMPORAL VISUAL FEED // '+$('year').value,w*.04,h*.92);}
+ // Temporal visitors: prehistoric creatures in any past year, extraterrestrials in any future year.
+ const destinationYear=parseInt($('year').value,10);
+ if(destinationYear<2026 || destinationYear>2026){
+   const visitors=destinationYear<2026?['🦖','🦕','🦅']:['👽','🛸','👾'];
+   const positions=[[.18,.76,.19],[.73,.72,.15],[.53,.39,.10]];
+   ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+   positions.forEach((p,i)=>{
+     ctx.font=`${Math.max(28,Math.round(Math.min(w,h)*p[2]))}px serif`;
+     ctx.shadowColor=destinationYear<2026?'#ff9b35':'#37eaff';ctx.shadowBlur=18;
+     ctx.fillText(visitors[i],w*p[0],h*p[1]);
+   });
+   ctx.shadowBlur=0;ctx.font=`bold ${Math.max(11,Math.round(w*.022))}px monospace`;
+   ctx.fillStyle=destinationYear<2026?'#ffd18a':'#9af5ff';
+   ctx.fillText(destinationYear<2026?'PREHISTORIC LIFE DETECTED':'EXTRATERRESTRIAL LIFE DETECTED',w/2,h*.12);
+   ctx.restore();
+ }
+frameId=requestAnimationFrame(renderFrame);}
+selectEra();$('year').addEventListener('input',selectEra);
+function clock(){ $('present').textContent=new Date().toLocaleTimeString('en-GB',{hour12:false}); }
+clock();setInterval(clock,1000);
+$('setdest').onclick=()=>{$('dest').textContent=($('monthday').value.trim()+' '+$('year').value).toUpperCase();$('message').textContent='DESTINATION COORDINATES LOCKED';};
+$('photoBtn').onclick=()=>{
+ if(!stream){$('message').textContent='ATTIVA PRIMA LA FOTOCAMERA';return;}
+ try{
+   const link=document.createElement('a');
+   const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+   link.download='delorean-'+$('year').value+'-'+stamp+'.png';
+   link.href=canvas.toDataURL('image/png');
+   link.click();
+   $('message').textContent='FOTO TEMPORALE SALVATA · '+$('year').value;
+ }catch(e){$('message').textContent='IMPOSSIBILE SALVARE LA FOTO';}
+};
+$('cameraBtn').onclick=async()=>{
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;if(frameId)cancelAnimationFrame(frameId);ctx.clearRect(0,0,canvas.width,canvas.height);$('placeholder').style.display='grid';$('camstatus').textContent='CAMERA STANDBY';$('cameraBtn').textContent='▣ CAMERA ON';return;}
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});video.srcObject=stream;await video.play();$('placeholder').style.display='none';$('camstatus').textContent='TEMPORAL FILTER ACTIVE';$('cameraBtn').textContent='■ CAMERA OFF';$('message').textContent='VISUAL SYSTEMS ONLINE · '+era.name;renderFrame();}
+ catch(e){$('message').textContent='CAMERA NON DISPONIBILE · CONSENTI ACCESSO IN SAFARI';}
+};
+$('travel').onclick=()=>{
+ if(travelling){travelling=false;clearInterval(timer);$('travel').textContent='⚡ ENGAGE TIME TRAVEL';$('speed').innerHTML='000 <span style="font-size:12px">MPH</span>';$('speedbar').style.width='0';$('message').textContent='SEQUENCE ABORTED';return;}
+ travelling=true;speed=0;$('travel').textContent='■ ABORT SEQUENCE';$('message').textContent='TEMPORAL ENGINE ACTIVATED · ACCELERATING';
+ timer=setInterval(()=>{speed=Math.min(88,speed+Math.ceil(Math.random()*9));$('speed').innerHTML=String(speed).padStart(3,'0')+' <span style="font-size:12px">MPH</span>';$('speedbar').style.width=(speed/88*100)+'%';
+ if(speed>=88){clearInterval(timer);$('message').textContent='⚡ 88 MPH · TIME TRAVEL ENGAGED!';$('depart').textContent=new Date().toLocaleTimeString('en-GB');$('app').style.boxShadow='inset 0 0 45px #28cfff';setTimeout(()=>{$('app').style.boxShadow='';travelling=false;$('travel').textContent='⚡ ENGAGE TIME TRAVEL';$('message').textContent='TEMPORAL JUMP COMPLETE · READY';$('speed').innerHTML='000 <span style="font-size:12px">MPH</span>';$('speedbar').style.width='0';},3000);}
+ },350);
+};
+window.addEventListener('pagehide',()=>{stream?.getTracks().forEach(t=>t.stop());if(frameId)cancelAnimationFrame(frameId);});
+})();
+</script>
+</body></html>
